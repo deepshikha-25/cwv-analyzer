@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Core Web Vitals Report — https://www.ogio.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F6F3;
+    --surface: #FFFFFF;
+    --border: #E3E2DD;
+    --text: #16151A;
+    --text-muted: #6B6A70;
+    --accent: #0F6E6A;
+    --accent-soft: #E4F2F1;
+    --good: #0CCE6A;
+    --average: #FFA400;
+    --poor: #FF4E42;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); line-height: 1.5; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 24px 96px; }
+  .url-bar {
+    display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 10px 18px; margin-bottom: 24px; font-family: var(--font-mono); font-size: 13px;
+    color: var(--text-muted); box-shadow: 0 1px 2px rgba(22,21,26,0.04);
+  }
+  .url-bar .lock { color: var(--accent); font-size: 14px; }
+  header.report-header {
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;
+    border-bottom: 2px solid var(--text); padding-bottom: 20px; margin-bottom: 40px;
+  }
+  header.report-header h1 { font-family: var(--font-display); font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header.report-header .site-url { font-family: var(--font-mono); color: var(--accent); font-size: 15px; }
+  header.report-header .meta { text-align: right; color: var(--text-muted); font-size: 13px; }
+  .eyebrow { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 6px; display: block; }
+  section { margin-bottom: 48px; }
+  h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
+  .strategy-title-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
+  .page-count { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
+  .category-strip {
+    display: flex; justify-content: space-around; gap: 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 8px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(22,21,26,0.05);
+  }
+  .cat-mini { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-size: 12px; font-weight: 500; padding: 6px 10px; border-radius: 10px; transition: background 0.15s ease; }
+  .cat-mini:hover { background: var(--accent-soft); }
+  .category-block { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 16px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(22,21,26,0.05); }
+  .category-head { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+  .category-head h3 { font-family: var(--font-display); font-size: 18px; margin: 0 0 4px; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0 28px; padding: 20px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .cwv-assessment { display: flex; justify-content: center; margin-bottom: 24px; }
+  .cwv-assessment-badge { font-family: var(--font-display); font-weight: 600; font-size: 15px; padding: 10px 22px; border-radius: 999px; }
+  .gauge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px 28px; }
+  .gauge-metric-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; margin-bottom: 8px; }
+  .gauge-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .gauge-metric-value { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .gauge-track { position: relative; display: flex; width: 100%; height: 6px; border-radius: 4px; overflow: visible; }
+  .gauge-seg:first-child { border-radius: 4px 0 0 4px; }
+  .gauge-seg:last-child { border-radius: 0 4px 4px 0; }
+  .gauge-pin { position: absolute; top: -4px; width: 3px; height: 14px; background: var(--text); border-radius: 2px; transform: translateX(-50%); box-shadow: 0 0 0 2px var(--surface); }
+  .profiling-block { margin: 4px 0 28px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+  .profile-bar { display: flex; width: 100%; height: 22px; border-radius: 6px; overflow: hidden; margin: 10px 0 14px; background: var(--border); }
+  .profile-bar > div { height: 100%; transition: opacity 0.15s ease; }
+  .profile-bar > div:hover { opacity: 0.8; }
+  .profile-legend { display: flex; flex-wrap: wrap; gap: 14px 20px; }
+  .profile-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .profile-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .profile-legend-label { color: var(--text-muted); }
+  .profile-legend-value { font-family: var(--font-mono); font-weight: 500; }
+  table.cwv-assessment-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(22,21,26,0.05); }
+  table.cwv-assessment-table th { text-align: left; font-family: var(--font-display); font-weight: 600; font-size: 13px; color: var(--text); background: var(--accent-soft); padding: 14px 18px; border-bottom: 2px solid var(--border); }
+  table.cwv-assessment-table td { padding: 14px 18px; border-bottom: 1px solid var(--border); font-size: 13.5px; vertical-align: middle; }
+  table.cwv-assessment-table tr:last-child td { border-bottom: none; }
+  table.cwv-assessment-table tr:hover td { background: var(--bg); }
+  .cwv-metric-cell { display: flex; flex-direction: column; }
+  .cwv-metric-name { font-weight: 600; }
+  .cwv-metric-sub { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); margin-top: 2px; }
+  .cwv-value { font-family: var(--font-mono); font-weight: 600; font-size: 14px; margin-right: 8px; }
+  .cwv-rating-pill { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 20px; white-space: nowrap; color: var(--pill-color); background: color-mix(in srgb, var(--pill-color) 14%, white); }
+  .cwv-threshold { font-size: 11.5px; color: var(--text-muted); font-family: var(--font-mono); white-space: nowrap; }
+  .cwv-na { color: var(--text-muted); text-align: center; }
+  .cwv-score-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 20px; font-family: var(--font-mono); font-weight: 700; font-size: 12px; color: var(--pill-color); background: color-mix(in srgb, var(--pill-color) 16%, white); margin-left: 6px; }
+  .metric-cell-label { font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px; }
+  .metric-cell-value { font-family: var(--font-mono); font-size: 20px; font-weight: 500; }
+  .diagnostics-label { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
+  .diagnostics-label span { text-transform: none; letter-spacing: 0; font-family: var(--font-body); }
+  .diag-list { border-top: 1px solid var(--border); }
+  .diag-empty { padding: 16px 0; color: var(--text-muted); font-size: 13px; border-top: 1px solid var(--border); }
+  .diag-row { display: grid; grid-template-columns: 16px 1fr auto 110px; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--border); font-size: 13px; border-radius: 6px; transition: background 0.15s ease; }
+  .diag-row:hover { background: var(--bg); }
+  .diag-triangle { flex-shrink: 0; }
+  .diag-title { font-weight: 500; }
+  .diag-cost { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; text-align: right; }
+  .diag-badge { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); text-align: right; white-space: nowrap; }
+  .metric-list { border-top: 1px solid var(--border); padding-top: 8px; }
+  .metric-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name { font-weight: 600; }
+  .metric-note { display: block; font-weight: 400; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
+  .metric-value { font-family: var(--font-mono); color: var(--text); white-space: nowrap; }
+  .metric-pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; white-space: nowrap; color: var(--pill-color); background: color-mix(in srgb, var(--pill-color) 14%, white); }
+  .rec-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(22,21,26,0.05); transition: box-shadow 0.15s ease; }
+  .rec-card:hover { box-shadow: 0 2px 8px rgba(22,21,26,0.08); }
+  .rec-card summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto 140px 44px; align-items: center; gap: 16px; padding: 16px 20px; }
+  .rec-card summary::-webkit-details-marker { display: none; }
+  .rec-rank { font-family: var(--font-mono); color: var(--text-muted); font-size: 13px; }
+  .rec-title { font-weight: 600; font-size: 14px; }
+  .rec-impact { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); white-space: nowrap; }
+  .rec-bar-track { height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .rec-bar-fill { height: 100%; }
+  .rec-pct { font-family: var(--font-mono); font-size: 13px; font-weight: 600; text-align: right; }
+  .rec-body { padding: 0 20px 20px; border-top: 1px solid var(--border); }
+  .rec-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
+  .rec-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; color: var(--pill-color); background: color-mix(in srgb, var(--pill-color) 14%, white); white-space: nowrap; }
+  .rec-summary { font-size: 13.5px; color: var(--text); margin: 0 0 16px; }
+  .rec-steps-label { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 16px 0 8px; }
+  .rec-steps { margin: 0 0 16px; padding: 0; list-style: none; }
+  .rec-steps li { display: flex; gap: 10px; padding: 6px 0; font-size: 13px; align-items: flex-start; }
+  .step-num { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .step-text { flex: 1; }
+  .rec-pages-toggle { margin-top: 16px; font-size: 12.5px; }
+  .rec-pages-toggle summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+  .rec-pages-list { margin: 10px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 12px; }
+  .rec-pages-list li { padding: 3px 0; word-break: break-all; }
+  .rec-guidance { font-size: 13.5px; color: var(--text); margin: 16px 0; }
+  .rec-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .rec-table th { text-align: left; font-family: var(--font-mono); text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.06em; color: var(--text-muted); border-bottom: 1px solid var(--border); padding: 6px 8px; }
+  .rec-table td { padding: 8px; border-bottom: 1px solid var(--border); }
+  .mono { font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
+  table.page-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 13px; }
+  table.page-table th { text-align: left; font-family: var(--font-mono); text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.06em; color: var(--text-muted); background: var(--accent-soft); padding: 10px 12px; }
+  table.page-table td { padding: 10px 12px; border-top: 1px solid var(--border); }
+  .url-cell { max-width: 320px; }
+  .strategy-cell { text-transform: capitalize; color: var(--text-muted); }
+  .score-chip { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; font-family: var(--font-display); font-weight: 700; font-size: 13px; color: var(--chip-color); background: color-mix(in srgb, var(--chip-color) 14%, white); }
+  footer { color: var(--text-muted); font-size: 12px; text-align: center; margin-top: 60px; font-family: var(--font-mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="url-bar"><span class="lock">&#128274;</span> https://www.ogio.com</div>
+
+  <header class="report-header">
+    <div>
+      <span class="eyebrow">Site-Wide Lighthouse Report</span>
+      <h1>https://www.ogio.com</h1>
+      <div class="site-url">1 page analyzed</div>
+    </div>
+    <div class="meta">Generated 7/7/2026, 4:28:01 AM</div>
+  </header>
+
+  
+  <section>
+    <h2 style="margin-bottom:16px;">Core Web Vitals Assessment</h2>
+    <table class="cwv-assessment-table">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Mobile <span class="cwv-score-badge" style="--pill-color:var(--poor)">37</span></th>
+          <th>Desktop <span class="cwv-score-badge" style="--pill-color:var(--poor)">36</span></th>
+          <th>Threshold</th>
+        </tr>
+      </thead>
+      <tbody>
+    <tr>
+      <td class="cwv-metric-cell"><span class="cwv-metric-name">Largest Contentful Paint</span><span class="cwv-metric-sub">LCP</span></td>
+      <td><span class="cwv-value" style="color:var(--poor)">12291 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--poor)">poor</span></td>
+      <td><span class="cwv-value" style="color:var(--poor)">8123 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--poor)">poor</span></td>
+      <td class="cwv-threshold">≤ 2.5s good · ≤ 4s needs improvement</td>
+    </tr>
+    <tr>
+      <td class="cwv-metric-cell"><span class="cwv-metric-name">Cumulative Layout Shift</span><span class="cwv-metric-sub">CLS</span></td>
+      <td><span class="cwv-value" style="color:var(--good)">0.058</span><span class="cwv-rating-pill" style="--pill-color:var(--good)">good</span></td>
+      <td><span class="cwv-value" style="color:var(--good)">0.004</span><span class="cwv-rating-pill" style="--pill-color:var(--good)">good</span></td>
+      <td class="cwv-threshold">≤ 0.1 good · ≤ 0.25 needs improvement</td>
+    </tr>
+    <tr>
+      <td class="cwv-metric-cell"><span class="cwv-metric-name">Interaction to Next Paint</span><span class="cwv-metric-sub">INP</span></td>
+      <td><span class="cwv-value" style="color:var(--text-muted)">n/a</span><span class="cwv-rating-pill" style="--pill-color:var(--text-muted)">no data</span></td>
+      <td><span class="cwv-value" style="color:var(--text-muted)">n/a</span><span class="cwv-rating-pill" style="--pill-color:var(--text-muted)">no data</span></td>
+      <td class="cwv-threshold">≤ 200ms good · ≤ 500ms needs improvement</td>
+    </tr>
+    <tr>
+      <td class="cwv-metric-cell"><span class="cwv-metric-name">First Contentful Paint</span><span class="cwv-metric-sub">FCP</span></td>
+      <td><span class="cwv-value" style="color:var(--good)">1651 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--good)">good</span></td>
+      <td><span class="cwv-value" style="color:var(--good)">361 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--good)">good</span></td>
+      <td class="cwv-threshold">≤ 1.8s good · ≤ 3s needs improvement</td>
+    </tr>
+    <tr>
+      <td class="cwv-metric-cell"><span class="cwv-metric-name">Total Blocking Time</span><span class="cwv-metric-sub">TBT (lab proxy for INP)</span></td>
+      <td><span class="cwv-value" style="color:var(--poor)">1738 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--poor)">poor</span></td>
+      <td><span class="cwv-value" style="color:var(--poor)">1315 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--poor)">poor</span></td>
+      <td class="cwv-threshold">≤ 200ms good · ≤ 600ms needs improvement</td>
+    </tr>
+    <tr>
+      <td class="cwv-metric-cell"><span class="cwv-metric-name">Time to First Byte</span><span class="cwv-metric-sub">TTFB</span></td>
+      <td><span class="cwv-value" style="color:var(--good)">619 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--good)">good</span></td>
+      <td><span class="cwv-value" style="color:var(--good)">784 ms</span><span class="cwv-rating-pill" style="--pill-color:var(--good)">good</span></td>
+      <td class="cwv-threshold">≤ 800ms good · ≤ 1.8s needs improvement</td>
+    </tr></tbody>
+    </table>
+  </section>
+
+  
+    <section class="strategy-section">
+      <div class="strategy-title-row">
+        <h2>Mobile</h2>
+        <span class="page-count">1 page analyzed</span>
+      </div>
+      <nav class="category-strip">
+      <a class="cat-mini" href="#mobile-performance">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--poor)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="102.91857533160163"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--poor)">37</text>
+  </svg>
+        <span>Performance</span>
+      </a>
+      <a class="cat-mini" href="#mobile-accessibility">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="34.30619177720054"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--average)">79</text>
+  </svg>
+        <span>Accessibility</span>
+      </a>
+      <a class="cat-mini" href="#mobile-best-practices">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="75.14689627386785"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--average)">54</text>
+  </svg>
+        <span>Best Practices</span>
+      </a>
+      <a class="cat-mini" href="#mobile-seo">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--good)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="0"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--good)">100</text>
+  </svg>
+        <span>SEO</span>
+      </a></nav>
+      
+      <div class="category-block" id="mobile-performance">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--poor)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="150.41945625387928"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--poor)">37</text>
+  </svg>
+          <div>
+            <h3>Performance</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+      
+      <div class="cwv-assessment">
+        <div class="cwv-assessment-badge" style="background:color-mix(in srgb, var(--poor) 12%, white); color:var(--poor)">
+          Core Web Vitals Assessment: Failed
+        </div>
+      </div>
+      <div class="gauge-grid">
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--poor)"></span>Largest Contentful Paint (LCP)</div>
+      <div class="gauge-metric-value" style="color:var(--poor)">12291 ms</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:41.66666666666667%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:24.999999999999986%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:99%"></div>
+      </div>
+    </div>
+        
+        <div class="gauge-metric">
+          <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--text-muted)"></span>Interaction to Next Paint (INP)</div>
+          <div class="gauge-metric-value" style="color:var(--text-muted)">no field data</div>
+        </div>
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--good)"></span>Cumulative Layout Shift (CLS)</div>
+      <div class="gauge-metric-value" style="color:var(--good)">0.058</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:26.666666666666668%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:39.999999999999986%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:15.595733333333333%"></div>
+      </div>
+    </div>
+      </div>
+      <div class="diagnostics-label" style="margin-top:20px;">Other Notable Metrics</div>
+      <div class="gauge-grid">
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--good)"></span>First Contentful Paint (FCP)</div>
+      <div class="gauge-metric-value" style="color:var(--good)">1651 ms</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:40%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:26.666666666666657%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:36.68898168342835%"></div>
+      </div>
+    </div>
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--good)"></span>Time to First Byte (TTFB)</div>
+      <div class="gauge-metric-value" style="color:var(--good)">619 ms</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:29.629629629629626%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:37.03703703703704%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:22.925925925925924%"></div>
+      </div>
+    </div>
+      </div>
+      <div class="metrics-grid" style="margin-top:24px;">
+        <div class="metric-cell"><div class="metric-cell-label">Total Blocking Time</div><div class="metric-cell-value" style="color:var(--poor)">1738 ms</div></div>
+        <div class="metric-cell"><div class="metric-cell-label">Speed Index</div><div class="metric-cell-value">15036 ms</div></div>
+      </div>
+        
+    <div class="profiling-block">
+      <div class="diagnostics-label">Main-Thread Profiling <span>(median CPU time by category, real trace data)</span></div>
+      
+      <div class="profile-bar"><div style="width:63.48003989155488%; background:#4F46E5;" title="Script Evaluation: 5049 ms"></div><div style="width:12.140444208406356%; background:#0EA5E9;" title="Script Parsing & Compilation: 966 ms"></div><div style="width:10.835067147254692%; background:#B4B3AE;" title="Other: 862 ms"></div><div style="width:7.370778684875558%; background:#0F6E6A;" title="Style & Layout: 586 ms"></div><div style="width:3.5247443787460426%; background:#94A3B8;" title="Garbage Collection: 280 ms"></div><div style="width:1.470691629563654%; background:#FFA400;" title="Rendering: 117 ms"></div><div style="width:1.1782340595988123%; background:#8B5CF6;" title="Parse HTML & CSS: 94 ms"></div></div>
+      <div class="profile-legend">
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#4F46E5"></span>
+      <span class="profile-legend-label">Script Evaluation</span>
+      <span class="profile-legend-value">5049 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#0EA5E9"></span>
+      <span class="profile-legend-label">Script Parsing & Compilation</span>
+      <span class="profile-legend-value">966 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#B4B3AE"></span>
+      <span class="profile-legend-label">Other</span>
+      <span class="profile-legend-value">862 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#0F6E6A"></span>
+      <span class="profile-legend-label">Style & Layout</span>
+      <span class="profile-legend-value">586 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#94A3B8"></span>
+      <span class="profile-legend-label">Garbage Collection</span>
+      <span class="profile-legend-value">280 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#FFA400"></span>
+      <span class="profile-legend-label">Rendering</span>
+      <span class="profile-legend-value">117 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#8B5CF6"></span>
+      <span class="profile-legend-label">Parse HTML & CSS</span>
+      <span class="profile-legend-value">94 ms</span>
+    </div></div>
+      
+      <div class="diagnostics-label" style="margin-top:24px;">Top JS Files by Execution Cost <span>(summed across analyzed pages)</span></div>
+      <table class="rec-table">
+        <thead><tr><th>Script</th><th>Total time</th><th>Parse/Compile</th><th>Pages loading it</th></tr></thead>
+        <tbody>
+    <tr>
+      <td class="mono">https://www.ogio.com/_next/static/chunks/7914-30e42dfb3ac2a58b.js?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+      <td>1446 ms</td>
+      <td>16 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://t.contentsquare.net/uxa/e0c6fee8aea19.js</td>
+      <td>905 ms</td>
+      <td>58 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">Unattributable</td>
+      <td>725 ms</td>
+      <td>0 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://st.dynamicyield.com/st?sec=8771307&amp;ref=&amp;scriptVersion=2.93.0&amp;inHead=false&amp;id=0&amp;jsession=pufktm9p01op4ovewsttv5dbepub0oo1&amp;isSesNew=true&amp;landingUrl=www.ogio.com&amp;dyid_server=0&amp;ctx=%7B%22type%22%3A%22HOMEPAGE%22%2C%22lng%22%3A%22en_US%22%7D</td>
+      <td>572 ms</td>
+      <td>4 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://38a1facaca59.cdn4.forter.com/sn/38a1facaca59/script.js</td>
+      <td>503 ms</td>
+      <td>49 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://rapid-cdn.yottaa.com/rapid/lib/iaFz6axnS1d8_w.js</td>
+      <td>466 ms</td>
+      <td>12 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://www.ogio.com/</td>
+      <td>407 ms</td>
+      <td>49 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://www.ogio.com/metrics/gtm.js?id=GTM-KLKJM2D</td>
+      <td>342 ms</td>
+      <td>74 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://www.ogio.com/metrics/irEny6g8ER0NsRTHz1zy7-5PPiaiGLJq5AmT3yF3w3EKx_VH</td>
+      <td>215 ms</td>
+      <td>85 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">(program):2</td>
+      <td>183 ms</td>
+      <td>0 ms</td>
+      <td>1</td>
+    </tr></tbody>
+      </table>
+    </div>
+        
+        <div class="diagnostics-label">Diagnostics <span>(site-wide, ranked by % of pages affected)</span></div>
+        <div class="diag-list">
+          
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Accessibility tree is not well-formed</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Reduce JavaScript execution time</span>
+      <span class="diag-cost" style="color:var(--poor)">4.1 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Document request latency</span>
+      <span class="diag-cost" style="color:var(--poor)">Est savings of 680 ms</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Forced reflow</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Improve image delivery</span>
+      <span class="diag-cost" style="color:var(--poor)">Est savings of 10,421 KiB</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">LCP breakdown</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Minimize main-thread work</span>
+      <span class="diag-cost" style="color:var(--poor)">6.6 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Network dependency tree</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Reduce initial server response time</span>
+      <span class="diag-cost" style="color:var(--poor)">Root document took 780 ms</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Reduce unused JavaScript</span>
+      <span class="diag-cost" style="color:var(--poor)">Est savings of 952 KiB</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Largest Contentful Paint</span>
+      <span class="diag-cost" style="color:var(--poor)">8.1 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Speed Index</span>
+      <span class="diag-cost" style="color:var(--poor)">4.9 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+        </div>
+      </div>
+      <div class="category-block" id="mobile-accessibility">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="50.139818751293085"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--average)">79</text>
+  </svg>
+          <div>
+            <h3>Accessibility</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+        
+        
+        <div class="diagnostics-label">Diagnostics <span>(site-wide, ranked by % of pages affected)</span></div>
+        <div class="diag-list">
+          
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">`[aria-*]` attributes do not match their roles</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Background and foreground colors do not have a sufficient contrast ratio.</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Heading elements are not in a sequentially-descending order</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Elements with visible text labels do not have matching accessible names.</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Links do not have a discernible name</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">`[user-scalable=&quot;no&quot;]` is used in the `&lt;meta name=&quot;viewport&quot;&gt;` element or the `[maximum-scale]` attribute is less than 5.</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">`[role]`s are not contained by their required parent element</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+        </div>
+      </div>
+      <div class="category-block" id="mobile-best-practices">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="109.83007916949916"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--average)">54</text>
+  </svg>
+          <div>
+            <h3>Best Practices</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+        
+        
+        <div class="diagnostics-label">Diagnostics <span>(site-wide, ranked by % of pages affected)</span></div>
+        <div class="diag-list">
+          
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Uses deprecated APIs</span>
+      <span class="diag-cost" style="color:var(--poor)">3 warnings found</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Browser errors were logged to the console</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Issues were logged in the `Issues` panel in Chrome Devtools</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Uses third-party cookies</span>
+      <span class="diag-cost" style="color:var(--poor)">2 cookies found</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Missing source maps for large first-party JavaScript</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+        </div>
+      </div>
+      <div class="category-block" id="mobile-seo">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--good)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="0"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--good)">100</text>
+  </svg>
+          <div>
+            <h3>SEO</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+        
+        <div class="diag-list diag-empty">No significant issues found across analyzed pages for this category.</div>
+      </div>
+    </section>
+
+    <section class="strategy-section">
+      <div class="strategy-title-row">
+        <h2>Desktop</h2>
+        <span class="page-count">1 page analyzed</span>
+      </div>
+      <nav class="category-strip">
+      <a class="cat-mini" href="#desktop-performance">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--poor)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="104.55220351146832"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--poor)">36</text>
+  </svg>
+        <span>Performance</span>
+      </a>
+      <a class="cat-mini" href="#desktop-accessibility">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="26.138050877867087"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--average)">84</text>
+  </svg>
+        <span>Accessibility</span>
+      </a>
+      <a class="cat-mini" href="#desktop-best-practices">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="75.14689627386785"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--average)">54</text>
+  </svg>
+        <span>Best Practices</span>
+      </a>
+      <a class="cat-mini" href="#desktop-seo">
+        
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--good)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="163.36281798666926" stroke-dashoffset="0"
+      transform="rotate(-90 30 30)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="19.2" fill="var(--good)">100</text>
+  </svg>
+        <span>SEO</span>
+      </a></nav>
+      
+      <div class="category-block" id="desktop-performance">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--poor)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="152.80706667060753"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--poor)">36</text>
+  </svg>
+          <div>
+            <h3>Performance</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+      
+      <div class="cwv-assessment">
+        <div class="cwv-assessment-badge" style="background:color-mix(in srgb, var(--poor) 12%, white); color:var(--poor)">
+          Core Web Vitals Assessment: Failed
+        </div>
+      </div>
+      <div class="gauge-grid">
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--poor)"></span>Largest Contentful Paint (LCP)</div>
+      <div class="gauge-metric-value" style="color:var(--poor)">8123 ms</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:41.66666666666667%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:24.999999999999986%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:99%"></div>
+      </div>
+    </div>
+        
+        <div class="gauge-metric">
+          <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--text-muted)"></span>Interaction to Next Paint (INP)</div>
+          <div class="gauge-metric-value" style="color:var(--text-muted)">no field data</div>
+        </div>
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--good)"></span>Cumulative Layout Shift (CLS)</div>
+      <div class="gauge-metric-value" style="color:var(--good)">0.004</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:26.666666666666668%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:39.999999999999986%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:1.0365333333333333%"></div>
+      </div>
+    </div>
+      </div>
+      <div class="diagnostics-label" style="margin-top:20px;">Other Notable Metrics</div>
+      <div class="gauge-grid">
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--good)"></span>First Contentful Paint (FCP)</div>
+      <div class="gauge-metric-value" style="color:var(--good)">361 ms</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:40%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:26.666666666666657%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:8.022281226793888%"></div>
+      </div>
+    </div>
+        
+    <div class="gauge-metric">
+      <div class="gauge-metric-label"><span class="gauge-dot" style="background:var(--good)"></span>Time to First Byte (TTFB)</div>
+      <div class="gauge-metric-value" style="color:var(--good)">784 ms</div>
+      <div class="gauge-track">
+        <div class="gauge-seg" style="width:29.629629629629626%; background:var(--good);"></div>
+        <div class="gauge-seg" style="width:37.03703703703704%; background:var(--average);"></div>
+        <div class="gauge-seg" style="width:33.33333333333334%; background:var(--poor);"></div>
+        <div class="gauge-pin" style="left:29.037037037037038%"></div>
+      </div>
+    </div>
+      </div>
+      <div class="metrics-grid" style="margin-top:24px;">
+        <div class="metric-cell"><div class="metric-cell-label">Total Blocking Time</div><div class="metric-cell-value" style="color:var(--poor)">1315 ms</div></div>
+        <div class="metric-cell"><div class="metric-cell-label">Speed Index</div><div class="metric-cell-value">4903 ms</div></div>
+      </div>
+        
+    <div class="profiling-block">
+      <div class="diagnostics-label">Main-Thread Profiling <span>(median CPU time by category, real trace data)</span></div>
+      
+      <div class="profile-bar"><div style="width:59.07363882861747%; background:#4F46E5;" title="Script Evaluation: 3893 ms"></div><div style="width:12.159660681520572%; background:#B4B3AE;" title="Other: 801 ms"></div><div style="width:11.425838345735285%; background:#0EA5E9;" title="Script Parsing & Compilation: 753 ms"></div><div style="width:7.359148523302545%; background:#94A3B8;" title="Garbage Collection: 485 ms"></div><div style="width:6.776536683300815%; background:#0F6E6A;" title="Style & Layout: 447 ms"></div><div style="width:2.275061679162941%; background:#FFA400;" title="Rendering: 150 ms"></div><div style="width:0.9301152583603687%; background:#8B5CF6;" title="Parse HTML & CSS: 61 ms"></div></div>
+      <div class="profile-legend">
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#4F46E5"></span>
+      <span class="profile-legend-label">Script Evaluation</span>
+      <span class="profile-legend-value">3893 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#B4B3AE"></span>
+      <span class="profile-legend-label">Other</span>
+      <span class="profile-legend-value">801 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#0EA5E9"></span>
+      <span class="profile-legend-label">Script Parsing & Compilation</span>
+      <span class="profile-legend-value">753 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#94A3B8"></span>
+      <span class="profile-legend-label">Garbage Collection</span>
+      <span class="profile-legend-value">485 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#0F6E6A"></span>
+      <span class="profile-legend-label">Style & Layout</span>
+      <span class="profile-legend-value">447 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#FFA400"></span>
+      <span class="profile-legend-label">Rendering</span>
+      <span class="profile-legend-value">150 ms</span>
+    </div>
+    <div class="profile-legend-item">
+      <span class="profile-swatch" style="background:#8B5CF6"></span>
+      <span class="profile-legend-label">Parse HTML & CSS</span>
+      <span class="profile-legend-value">61 ms</span>
+    </div></div>
+      
+      <div class="diagnostics-label" style="margin-top:24px;">Top JS Files by Execution Cost <span>(summed across analyzed pages)</span></div>
+      <table class="rec-table">
+        <thead><tr><th>Script</th><th>Total time</th><th>Parse/Compile</th><th>Pages loading it</th></tr></thead>
+        <tbody>
+    <tr>
+      <td class="mono">https://www.ogio.com/_next/static/chunks/7914-30e42dfb3ac2a58b.js?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+      <td>1256 ms</td>
+      <td>10 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">Unattributable</td>
+      <td>840 ms</td>
+      <td>0 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://t.contentsquare.net/uxa/e0c6fee8aea19.js</td>
+      <td>596 ms</td>
+      <td>41 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://st.dynamicyield.com/st?sec=8771307&amp;ref=&amp;scriptVersion=2.93.0&amp;inHead=false&amp;id=0&amp;jsession=urdfr7r99jsa69vbpnbtte4rbkbevh3s&amp;isSesNew=true&amp;landingUrl=www.ogio.com&amp;dyid_server=0&amp;ctx=%7B%22type%22%3A%22HOMEPAGE%22%2C%22lng%22%3A%22en_US%22%7D</td>
+      <td>547 ms</td>
+      <td>4 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://www.ogio.com/</td>
+      <td>358 ms</td>
+      <td>40 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://rapid-cdn.yottaa.com/rapid/lib/iaFz6axnS1d8_w.js</td>
+      <td>328 ms</td>
+      <td>12 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">(program):2</td>
+      <td>271 ms</td>
+      <td>0 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://38a1facaca59.cdn4.forter.com/sn/38a1facaca59/script.js</td>
+      <td>264 ms</td>
+      <td>44 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://www.ogio.com/metrics/gtm.js?id=GTM-KLKJM2D</td>
+      <td>222 ms</td>
+      <td>68 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td class="mono">https://cdn.cookielaw.org/scripttemplates/202403.1.0/otBannerSdk.js</td>
+      <td>150 ms</td>
+      <td>30 ms</td>
+      <td>1</td>
+    </tr></tbody>
+      </table>
+    </div>
+        
+        <div class="diagnostics-label">Diagnostics <span>(site-wide, ranked by % of pages affected)</span></div>
+        <div class="diag-list">
+          
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Accessibility tree is not well-formed</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Reduce JavaScript execution time</span>
+      <span class="diag-cost" style="color:var(--poor)">4.1 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Document request latency</span>
+      <span class="diag-cost" style="color:var(--poor)">Est savings of 680 ms</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Forced reflow</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Improve image delivery</span>
+      <span class="diag-cost" style="color:var(--poor)">Est savings of 10,421 KiB</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">LCP breakdown</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Minimize main-thread work</span>
+      <span class="diag-cost" style="color:var(--poor)">6.6 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Network dependency tree</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Reduce initial server response time</span>
+      <span class="diag-cost" style="color:var(--poor)">Root document took 780 ms</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Reduce unused JavaScript</span>
+      <span class="diag-cost" style="color:var(--poor)">Est savings of 952 KiB</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Largest Contentful Paint</span>
+      <span class="diag-cost" style="color:var(--poor)">8.1 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Speed Index</span>
+      <span class="diag-cost" style="color:var(--poor)">4.9 s</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+        </div>
+      </div>
+      <div class="category-block" id="desktop-accessibility">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="38.20176666765189"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--average)">84</text>
+  </svg>
+          <div>
+            <h3>Accessibility</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+        
+        
+        <div class="diagnostics-label">Diagnostics <span>(site-wide, ranked by % of pages affected)</span></div>
+        <div class="diag-list">
+          
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">`[aria-*]` attributes do not match their roles</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Background and foreground colors do not have a sufficient contrast ratio.</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Heading elements are not in a sequentially-descending order</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Elements with visible text labels do not have matching accessible names.</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Links do not have a discernible name</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">`[user-scalable=&quot;no&quot;]` is used in the `&lt;meta name=&quot;viewport&quot;&gt;` element or the `[maximum-scale]` attribute is less than 5.</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">`[role]`s are not contained by their required parent element</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+        </div>
+      </div>
+      <div class="category-block" id="desktop-best-practices">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--average)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="109.83007916949916"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--average)">54</text>
+  </svg>
+          <div>
+            <h3>Best Practices</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+        
+        
+        <div class="diagnostics-label">Diagnostics <span>(site-wide, ranked by % of pages affected)</span></div>
+        <div class="diag-list">
+          
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Uses deprecated APIs</span>
+      <span class="diag-cost" style="color:var(--poor)">3 warnings found</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Browser errors were logged to the console</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Issues were logged in the `Issues` panel in Chrome Devtools</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Uses third-party cookies</span>
+      <span class="diag-cost" style="color:var(--poor)">2 cookies found</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+    <div class="diag-row">
+      <svg class="diag-triangle" width="12" height="11" viewBox="0 0 12 11"><path d="M6 0L12 11H0Z" fill="var(--poor)"/></svg>
+      <span class="diag-title">Missing source maps for large first-party JavaScript</span>
+      <span class="diag-cost" style="color:var(--poor)">1/1 pages</span>
+      <span class="diag-badge">100% of pages</span>
+    </div>
+        </div>
+      </div>
+      <div class="category-block" id="desktop-seo">
+        <div class="category-head">
+          
+  <svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--border)" stroke-width="4"/>
+    <circle cx="42" cy="42" r="38" fill="none" stroke="var(--good)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="238.76104167282426" stroke-dashoffset="0"
+      transform="rotate(-90 42 42)"/>
+    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="26.88" fill="var(--good)">100</text>
+  </svg>
+          <div>
+            <h3>SEO</h3>
+            <span class="page-count">1 page analyzed &middot; median score</span>
+          </div>
+        </div>
+        
+        
+        <div class="diag-list diag-empty">No significant issues found across analyzed pages for this category.</div>
+      </div>
+    </section>
+
+  <section>
+    <h2 style="margin-bottom:8px;">Site-Wide Recommendations</h2>
+    <p style="color:var(--text-muted); font-size:13.5px; margin-top:0; margin-bottom:20px;">Ranked by percentage of pages affected — these are shared files, templates, or config, so one fix resolves it everywhere at once.</p>
+    
+    <details class="rec-card" open>
+      <summary>
+        <span class="rec-rank">01</span>
+        <span class="rec-title">Reduce unused CSS</span>
+        <span class="rec-impact">1/1 pages</span>
+        <div class="rec-bar-track"><div class="rec-bar-fill" style="width:100%; background:var(--poor)"></div></div>
+        <span class="rec-pct">100%</span>
+      </summary>
+      <div class="rec-body">
+        <div class="rec-badges">
+          <span class="rec-badge" style="--pill-color:var(--poor)">Priority: High</span>
+          <span class="rec-badge" style="--pill-color:var(--average)">Effort: Medium</span>
+          <span class="rec-badge" style="--pill-color:var(--accent)">Est. total savings: 36 KB</span>
+          <span class="rec-badge" style="--pill-color:var(--text-muted)">1 resource flagged</span>
+        </div>
+        <p class="rec-summary">This stylesheet is loaded on every page in the sample but only a fraction of its rules are actually used per page - classic sign of a global, un-purged CSS bundle.</p>
+        
+        <div class="rec-steps-label">Action steps</div>
+        <ol class="rec-steps">
+      <li><span class="step-num">1</span><span class="step-text">Run PurgeCSS (or Tailwind&#39;s built-in purge/content config) against your actual template and component file paths.</span></li>
+      <li><span class="step-num">2</span><span class="step-text">Split the result into a small critical bundle (inlined) and a deferred bundle for everything else.</span></li>
+      <li><span class="step-num">3</span><span class="step-text">Check for legacy CSS left over from a previous redesign or theme - that&#39;s the usual cause at this file size.</span></li>
+      <li><span class="step-num">4</span><span class="step-text">Re-measure &quot;Reduce unused CSS&quot; savings after the purge to confirm the byte reduction.</span></li></ol>
+        
+        <div class="rec-steps-label">Specific resources responsible</div>
+        <table class="rec-table">
+          <thead><tr><th>Shared resource</th><th>Pages affected</th><th>Potential savings</th></tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">#onetrust-banner-sdk{-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%} …</td>
+          <td>1</td>
+          <td>36 KB</td>
+        </tr></tbody>
+        </table>
+        
+        <details class="rec-pages-toggle">
+          <summary>Affected pages (1)</summary>
+          <ul class="rec-pages-list"><li class="mono">https://www.ogio.com/</li></ul>
+        </details>
+      </div>
+    </details>
+
+    <details class="rec-card" open>
+      <summary>
+        <span class="rec-rank">02</span>
+        <span class="rec-title">Reduce unused JavaScript</span>
+        <span class="rec-impact">1/1 pages</span>
+        <div class="rec-bar-track"><div class="rec-bar-fill" style="width:100%; background:var(--poor)"></div></div>
+        <span class="rec-pct">100%</span>
+      </summary>
+      <div class="rec-body">
+        <div class="rec-badges">
+          <span class="rec-badge" style="--pill-color:var(--poor)">Priority: High</span>
+          <span class="rec-badge" style="--pill-color:var(--poor)">Effort: High</span>
+          <span class="rec-badge" style="--pill-color:var(--accent)">Est. total savings: 1903 KB</span>
+          <span class="rec-badge" style="--pill-color:var(--text-muted)">18 resources flagged</span>
+        </div>
+        <p class="rec-summary">A shared JS bundle is carrying significantly more code than any single page actually executes.</p>
+        
+        <div class="rec-steps-label">Action steps</div>
+        <ol class="rec-steps">
+      <li><span class="step-num">1</span><span class="step-text">Run webpack-bundle-analyzer or source-map-explorer against the production build to see what&#39;s actually inside this bundle.</span></li>
+      <li><span class="step-num">2</span><span class="step-text">Introduce route-based code-splitting via dynamic import() so page-specific code isn&#39;t in the shared chunk.</span></li>
+      <li><span class="step-num">3</span><span class="step-text">Move non-critical third-party scripts (chat widgets, personalization, A/B testing SDKs) to load after window.onload via a tag manager instead of bundling them in the critical path.</span></li>
+      <li><span class="step-num">4</span><span class="step-text">Remove any dead vendor code the analyzer surfaces that isn&#39;t referenced anywhere in the current codebase.</span></li></ol>
+        
+        <div class="rec-steps-label">Specific resources responsible</div>
+        <table class="rec-table">
+          <thead><tr><th>Shared resource</th><th>Pages affected</th><th>Potential savings</th></tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">https://38a1facaca59.cdn4.forter.com/sn/38a1facaca59/script.js</td>
+          <td>1</td>
+          <td>179 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/metrics/irEny6g8ER0NsRTHz1zy7-5PPiaiGLJq5AmT3yF3w3EKx_VH</td>
+          <td>1</td>
+          <td>156 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/_next/static/chunks/1035-268e5c6847529936.js?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+          <td>1</td>
+          <td>143 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/metrics/irF_1qg-P1QBw2-spC2Vmu9MIXP8Rqlx4FuZlngvwSJJwG2T9Uc</td>
+          <td>1</td>
+          <td>141 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/_next/static/chunks/8934-f940c007da9c0e6c.js?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+          <td>1</td>
+          <td>136 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/metrics/gtm.js?id=GTM-KLKJM2D</td>
+          <td>1</td>
+          <td>132 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/_next/static/chunks/891cff7f-0a93e1bcdb8ca72d.js?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+          <td>1</td>
+          <td>125 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://t.contentsquare.net/uxa/e0c6fee8aea19.js</td>
+          <td>1</td>
+          <td>123 KB</td>
+        </tr></tbody>
+        </table>
+        
+        <details class="rec-pages-toggle">
+          <summary>Affected pages (1)</summary>
+          <ul class="rec-pages-list"><li class="mono">https://www.ogio.com/</li></ul>
+        </details>
+      </div>
+    </details>
+
+    <details class="rec-card" open>
+      <summary>
+        <span class="rec-rank">03</span>
+        <span class="rec-title">Minify JavaScript</span>
+        <span class="rec-impact">1/1 pages</span>
+        <div class="rec-bar-track"><div class="rec-bar-fill" style="width:100%; background:var(--poor)"></div></div>
+        <span class="rec-pct">100%</span>
+      </summary>
+      <div class="rec-body">
+        <div class="rec-badges">
+          <span class="rec-badge" style="--pill-color:var(--poor)">Priority: High</span>
+          <span class="rec-badge" style="--pill-color:var(--good)">Effort: Low</span>
+          <span class="rec-badge" style="--pill-color:var(--accent)">Est. total savings: 5 KB</span>
+          <span class="rec-badge" style="--pill-color:var(--text-muted)">1 resource flagged</span>
+        </div>
+        <p class="rec-summary">JavaScript is being shipped unminified in production.</p>
+        
+        <div class="rec-steps-label">Action steps</div>
+        <ol class="rec-steps">
+      <li><span class="step-num">1</span><span class="step-text">Confirm Terser (or esbuild/SWC&#39;s minifier) is actually running for this specific build target, not just local production builds.</span></li>
+      <li><span class="step-num">2</span><span class="step-text">Check staging/preview deploy configs specifically - they&#39;re the most common place this gets silently skipped.</span></li></ol>
+        
+        <div class="rec-steps-label">Specific resources responsible</div>
+        <table class="rec-table">
+          <thead><tr><th>Shared resource</th><th>Pages affected</th><th>Potential savings</th></tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">https://www.ogio.com/scripts/dwanalytics-22.2.js</td>
+          <td>1</td>
+          <td>5 KB</td>
+        </tr></tbody>
+        </table>
+        
+        <details class="rec-pages-toggle">
+          <summary>Affected pages (1)</summary>
+          <ul class="rec-pages-list"><li class="mono">https://www.ogio.com/</li></ul>
+        </details>
+      </div>
+    </details>
+
+    <details class="rec-card" >
+      <summary>
+        <span class="rec-rank">04</span>
+        <span class="rec-title">Avoid enormous network payloads</span>
+        <span class="rec-impact">1/1 pages</span>
+        <div class="rec-bar-track"><div class="rec-bar-fill" style="width:100%; background:var(--poor)"></div></div>
+        <span class="rec-pct">100%</span>
+      </summary>
+      <div class="rec-body">
+        <div class="rec-badges">
+          <span class="rec-badge" style="--pill-color:var(--poor)">Priority: High</span>
+          <span class="rec-badge" style="--pill-color:var(--average)">Effort: Medium</span>
+          <span class="rec-badge" style="--pill-color:var(--accent)">Est. total savings: 11390 KB</span>
+          <span class="rec-badge" style="--pill-color:var(--text-muted)">19 resources flagged</span>
+        </div>
+        <p class="rec-summary">Overall page weight is high across the sample.</p>
+        
+        <div class="rec-steps-label">Action steps</div>
+        <ol class="rec-steps">
+      <li><span class="step-num">1</span><span class="step-text">Prioritize image optimization and JS bundle size first - they typically account for 70%+ of byte weight on media-heavy ecommerce sites.</span></li>
+      <li><span class="step-num">2</span><span class="step-text">Pull the network waterfall for the worst-offending page in the per-page breakdown and work down the list by byte size.</span></li></ol>
+        
+        <div class="rec-steps-label">Specific resources responsible</div>
+        <table class="rec-table">
+          <thead><tr><th>Shared resource</th><th>Pages affected</th><th>Potential savings</th></tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt6572bfda675e4724/695d996c39b96b89b44ee3fe/ogio-bags-travel-2017-rig-9800_23568_10.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>3123 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt983fe8e6796c0a32/68b7307995b27d11a8c6f4e3/hp-card--travel-accessories.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>897 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/bltce5f5dab5464357a/68b730796f1cb91848ef51b8/hp-card--checked-bags.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>895 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/bltc76ead4804461497/6a233aaba91e118ebd2157a7/long-haul.jpg</td>
+          <td>1</td>
+          <td>858 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/bltb3b3bcc7a60939fb/68b73078981e9654f12a219d/hp-card--carry-ons.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>823 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt6f66f3de99bf535c/68b7307995b27def13c6f4df/hp-card--travel-duffles.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>702 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt377babeff04550b5/69e2f31a1e38682d3ea58457/ogio-renegade-travel-cover.gif?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>693 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt53db418bab3ec9c3/6a1dead164b2d20b8645e8b3/vault-test-desktop.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>585 KB</td>
+        </tr></tbody>
+        </table>
+        
+        <details class="rec-pages-toggle">
+          <summary>Affected pages (1)</summary>
+          <ul class="rec-pages-list"><li class="mono">https://www.ogio.com/</li></ul>
+        </details>
+      </div>
+    </details>
+
+    <details class="rec-card" >
+      <summary>
+        <span class="rec-rank">05</span>
+        <span class="rec-title">Reduce initial server response time</span>
+        <span class="rec-impact">1/1 pages</span>
+        <div class="rec-bar-track"><div class="rec-bar-fill" style="width:100%; background:var(--poor)"></div></div>
+        <span class="rec-pct">100%</span>
+      </summary>
+      <div class="rec-body">
+        <div class="rec-badges">
+          <span class="rec-badge" style="--pill-color:var(--poor)">Priority: High</span>
+          <span class="rec-badge" style="--pill-color:var(--poor)">Effort: High</span>
+          
+          <span class="rec-badge" style="--pill-color:var(--text-muted)">1 resource flagged</span>
+        </div>
+        <p class="rec-summary">TTFB is elevated across the sample - this points at backend/infra, not front-end code.</p>
+        
+        <div class="rec-steps-label">Action steps</div>
+        <ol class="rec-steps">
+      <li><span class="step-num">1</span><span class="step-text">Check database query time and any N+1 query patterns on the affected route(s).</span></li>
+      <li><span class="step-num">2</span><span class="step-text">Confirm HTML responses are edge-cached where possible (not just static assets).</span></li>
+      <li><span class="step-num">3</span><span class="step-text">If on serverless, check for cold-start latency.</span></li></ol>
+        
+        <div class="rec-steps-label">Specific resources responsible</div>
+        <table class="rec-table">
+          <thead><tr><th>Shared resource</th><th>Pages affected</th><th>Potential savings</th></tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">https://www.ogio.com/</td>
+          <td>1</td>
+          <td>–</td>
+        </tr></tbody>
+        </table>
+        
+        <details class="rec-pages-toggle">
+          <summary>Affected pages (1)</summary>
+          <ul class="rec-pages-list"><li class="mono">https://www.ogio.com/</li></ul>
+        </details>
+      </div>
+    </details>
+
+    <details class="rec-card" >
+      <summary>
+        <span class="rec-rank">06</span>
+        <span class="rec-title">Render-blocking requests</span>
+        <span class="rec-impact">1/1 pages</span>
+        <div class="rec-bar-track"><div class="rec-bar-fill" style="width:100%; background:var(--poor)"></div></div>
+        <span class="rec-pct">100%</span>
+      </summary>
+      <div class="rec-body">
+        <div class="rec-badges">
+          <span class="rec-badge" style="--pill-color:var(--poor)">Priority: High</span>
+          <span class="rec-badge" style="--pill-color:var(--average)">Effort: Medium</span>
+          <span class="rec-badge" style="--pill-color:var(--accent)">Est. total savings: 78 KB</span>
+          <span class="rec-badge" style="--pill-color:var(--text-muted)">3 resources flagged</span>
+        </div>
+        <p class="rec-summary">Same underlying issue as render-blocking-resources - Lighthouse&#39;s newer &quot;Insights&quot; audit surfacing the same chain with more network-waterfall detail.</p>
+        
+        <div class="rec-steps-label">Action steps</div>
+        <ol class="rec-steps">
+      <li><span class="step-num">1</span><span class="step-text">See the render-blocking-resources recommendation above - same fix applies.</span></li></ol>
+        
+        <div class="rec-steps-label">Specific resources responsible</div>
+        <table class="rec-table">
+          <thead><tr><th>Shared resource</th><th>Pages affected</th><th>Potential savings</th></tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">https://www.ogio.com/_next/static/css/4cb67b300687e159.css?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+          <td>1</td>
+          <td>74 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/_next/static/css/edaa75dba06e41eb.css?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+          <td>1</td>
+          <td>2 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://www.ogio.com/_next/static/css/fe9ec555e423fd7e.css?dpl=dpl_6E8Cnqzg5etDhYYLFtcMu3b1ZMiA</td>
+          <td>1</td>
+          <td>2 KB</td>
+        </tr></tbody>
+        </table>
+        
+        <details class="rec-pages-toggle">
+          <summary>Affected pages (1)</summary>
+          <ul class="rec-pages-list"><li class="mono">https://www.ogio.com/</li></ul>
+        </details>
+      </div>
+    </details>
+
+    <details class="rec-card" >
+      <summary>
+        <span class="rec-rank">07</span>
+        <span class="rec-title">Improve image delivery</span>
+        <span class="rec-impact">1/1 pages</span>
+        <div class="rec-bar-track"><div class="rec-bar-fill" style="width:100%; background:var(--poor)"></div></div>
+        <span class="rec-pct">100%</span>
+      </summary>
+      <div class="rec-body">
+        <div class="rec-badges">
+          <span class="rec-badge" style="--pill-color:var(--poor)">Priority: High</span>
+          <span class="rec-badge" style="--pill-color:var(--average)">Effort: Medium</span>
+          <span class="rec-badge" style="--pill-color:var(--accent)">Est. total savings: 12096 KB</span>
+          <span class="rec-badge" style="--pill-color:var(--text-muted)">38 resources flagged</span>
+        </div>
+        <p class="rec-summary">Consolidated image-delivery audit combining format, compression, and sizing issues.</p>
+        
+        <div class="rec-steps-label">Action steps</div>
+        <ol class="rec-steps">
+      <li><span class="step-num">1</span><span class="step-text">See modern-image-formats and uses-responsive-images recommendations above - same underlying fixes apply.</span></li></ol>
+        
+        <div class="rec-steps-label">Specific resources responsible</div>
+        <table class="rec-table">
+          <thead><tr><th>Shared resource</th><th>Pages affected</th><th>Potential savings</th></tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt6572bfda675e4724/695d996c39b96b89b44ee3fe/ogio-bags-travel-2017-rig-9800_23568_10.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>3074 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt983fe8e6796c0a32/68b7307995b27d11a8c6f4e3/hp-card--travel-accessories.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>876 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/bltce5f5dab5464357a/68b730796f1cb91848ef51b8/hp-card--checked-bags.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>874 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/bltc76ead4804461497/6a233aaba91e118ebd2157a7/long-haul.jpg</td>
+          <td>1</td>
+          <td>815 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/bltb3b3bcc7a60939fb/68b73078981e9654f12a219d/hp-card--carry-ons.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>802 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt6f66f3de99bf535c/68b7307995b27def13c6f4df/hp-card--travel-duffles.jpg?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>681 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt04637a3fdcee6861/6a233b1699795c64d85927c5/overnighter.jpg</td>
+          <td>1</td>
+          <td>625 KB</td>
+        </tr>
+
+        <tr>
+          <td class="mono">https://images.contentstack.io/v3/assets/bltf7bc8e0c7e024392/blt377babeff04550b5/69e2f31a1e38682d3ea58457/ogio-renegade-travel-cover.gif?w=2160&amp;q=80&amp;auto=format</td>
+          <td>1</td>
+          <td>524 KB</td>
+        </tr></tbody>
+        </table>
+        
+        <details class="rec-pages-toggle">
+          <summary>Affected pages (1)</summary>
+          <ul class="rec-pages-list"><li class="mono">https://www.ogio.com/</li></ul>
+        </details>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2 style="margin-bottom:4px;">Per-Page Breakdown</h2>
+    <p style="color:var(--text-muted); font-size:12.5px; margin-top:0; margin-bottom:16px;">Every analyzed page and strategy individually, with each Core Web Vital color-coded against the good/needs-improvement/poor thresholds shown in the assessment table above.</p>
+    <table class="page-table">
+      <thead><tr><th>Page</th><th>Strategy</th><th>Score</th><th>LCP</th><th>INP</th><th>CLS</th><th>TTFB</th><th>TBT</th></tr></thead>
+      <tbody>
+      <tr>
+        <td class="mono url-cell">https://www.ogio.com/</td>
+        <td class="strategy-cell">desktop</td>
+        <td><span class="score-chip" style="--chip-color:var(--poor)">36</span></td>
+        <td style="color:var(--poor)">8123 ms</td>
+        <td style="color:var(--text-muted)">n/a</td>
+        <td style="color:var(--good)">0.004</td>
+        <td style="color:var(--good)">784 ms</td>
+        <td style="color:var(--poor)">1315 ms</td>
+      </tr>
+
+      <tr>
+        <td class="mono url-cell">https://www.ogio.com/</td>
+        <td class="strategy-cell">mobile</td>
+        <td><span class="score-chip" style="--chip-color:var(--poor)">37</span></td>
+        <td style="color:var(--poor)">12291 ms</td>
+        <td style="color:var(--text-muted)">n/a</td>
+        <td style="color:var(--good)">0.058</td>
+        <td style="color:var(--good)">619 ms</td>
+        <td style="color:var(--poor)">1738 ms</td>
+      </tr></tbody>
+    </table>
+  </section>
+
+  <footer>Generated by the Site-Wide Core Web Vitals Analyzer &middot; powered by Google PageSpeed Insights (Lighthouse)</footer>
+</div>
+</body>
+</html>
